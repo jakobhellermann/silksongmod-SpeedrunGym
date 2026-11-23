@@ -35,6 +35,7 @@ public partial class SpeedrunGymPlugin : BaseUnityPlugin {
         VaultDetector.BindConfig(Config);
         SilkWasteDetector.BindConfig(Config);
         UnhittableTint.BindConfig(Config);
+        StepJumpDetector.BindConfig(Config);
         trainingDummy.BindConfig(Config);
         SkipWait.SkipWaitFeature.BindConfig(Config);
 
@@ -111,6 +112,7 @@ public partial class SpeedrunGymPlugin : BaseUnityPlugin {
             VaultDetector.LateUpdate();
             trainingDummy.LateUpdate();
             UnhittableTint.LateUpdate();
+            StepJumpDetector.LateUpdate();
             worldToasts.Update();
         } catch (Exception e) {
             Log.Error("Error during LateUpdate", e);
