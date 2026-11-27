@@ -84,10 +84,12 @@ internal static class RoutineTracker {
             // within the frame; the game's own skip ends the video instead
             if (StartsVideo && ((CinematicPlayer)Owner).cinematicVideoPlayer is { IsLoading: true }) {
                 SkipWaitFeature.Current?.Log.Line($"{this}: video still loading, running its skip to the end");
-                // the stopped start routine never ended its play wait, which the game's finish check waits on
-                ((CinematicPlayer)Owner).isWaitingToPlay = false;
+                CinematicPlayer player = (CinematicPlayer)Owner;
+                player.StopCoroutine(inner);
+                player.isWaiting = false;
+                player.isWaitingToPlay = false;
                 Stop();
-                SkipRoutine skipRoutine = new(Owner, ((CinematicPlayer)Owner).Skip(), startsVideo: false);
+                SkipRoutine skipRoutine = new(Owner, player.Skip(), startsVideo: false);
                 routines.Add(skipRoutine);
                 skipRoutine.Finish();
                 return;
