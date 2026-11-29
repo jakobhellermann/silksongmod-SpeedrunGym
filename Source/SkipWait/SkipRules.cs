@@ -23,6 +23,7 @@ internal static class SkipRules {
         ("Bone Beast Corpse", "Death"),
         ("Lace NPC Citadel Meet", "Control"),
         ("Boss Scene", "Sequence"),
+        ("Intro Sequence", "First Challenge"), // Grand Mother Silk intro
         ("Mapper NPC", "Ring Shout"), // Shakra's entrance before her first meeting
     ];
 
