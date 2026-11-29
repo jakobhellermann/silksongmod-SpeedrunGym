@@ -15,6 +15,9 @@ internal static class SkipWaitFeature {
     // Time.time of the press; -1 while no hold is tracked
     private static float holdSince = -1f;
 
+    // a roar takes a press of its own, so a hold stops repeating at one
+    private static bool holdStoppedAtRoar;
+
     // the last request's outcome, so a held key only reports to the console when it changes
     private static string? lastOutcome;
 
@@ -34,11 +37,12 @@ internal static class SkipWaitFeature {
 
         if (!DebugModInterop.IsKeybindHeld(SkipWaitKeybinds.KeybindName)) {
             holdSince = -1f;
+            holdStoppedAtRoar = false;
             // a fresh press always reports its outcome
             lastOutcome = null;
             return;
         }
-        if (Time.time - holdSince >= HoldRepeatAfter) Report(RunSkip());
+        if (!holdStoppedAtRoar && Time.time - holdSince >= HoldRepeatAfter) Report(RunSkip());
     }
 
     private static void Report(string outcome) {
@@ -54,7 +58,9 @@ internal static class SkipWaitFeature {
         SkipRequest request = new(log);
         Current = request;
         try {
-            return request.Run();
+            string outcome = request.Run();
+            if (request.StoppedAtRoar) holdStoppedAtRoar = true;
+            return outcome;
         } finally {
             Current = null;
         }

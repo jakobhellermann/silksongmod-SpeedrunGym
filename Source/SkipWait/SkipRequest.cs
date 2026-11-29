@@ -25,6 +25,8 @@ internal sealed class SkipRequest {
 
     private bool finishedDialogue;
 
+    internal bool StoppedAtRoar { get; private set; }
+
     internal SkipRequest(SkipLog log) {
         Log = log;
     }
@@ -69,7 +71,10 @@ internal sealed class SkipRequest {
                 SkipResult fsms = SkipFsms(skipped);
                 if (fsms == SkipResult.Nothing) break;
                 skippedAny = true;
-                if (fsms == SkipResult.Break) break;
+                if (fsms == SkipResult.Break) {
+                    StoppedAtRoar = true;
+                    break;
+                }
             }
 
             if (!skippedAny) {
