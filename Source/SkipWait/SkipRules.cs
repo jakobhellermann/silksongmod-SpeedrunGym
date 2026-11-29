@@ -27,10 +27,24 @@ internal static class SkipRules {
         ("Mapper NPC", "Ring Shout"), // Shakra's entrance before her first meeting
     ];
 
+    /// scene events that skip only while in one of the listed states
+    private static readonly (string objectPrefix, string fsmName, string[] states)[] skippableStates = [
+        // Grand Mother Silk's stagger into phase 4 and the rubble falling meanwhile
+        ("Silk Boss", "Phase Control", ["Stagger Hit", "Stagger Fall", "Stagger Pause", "BG Break Sequence", "Rubble M", "Rubble Sides"]),
+        // her rerise up to the roar, whose ATTACK CLEAR ends the rubble
+        ("Silk Boss", "Control", ["Move Stop", "Move Stopped", "Rerise Pos", "Rerise Up", "Rerise Roar Antic", "Bound 2", "Unbound 2"]),
+    ];
+
     private const string RoarExit = "ROAR EXIT";
 
     internal static IEnumerable<PlayMakerFSM> Skippable(IEnumerable<PlayMakerFSM> fsms) =>
-        fsms.Where(fsm => IsSkippableThroughout(fsm) || IsConversation(fsm) || IsHeldPrompt(fsm) || IsStunningRoar(fsm));
+        fsms.Where(fsm => IsSkippableThroughout(fsm) || IsInSkippableState(fsm) || IsConversation(fsm) || IsHeldPrompt(fsm) || IsStunningRoar(fsm));
+
+    private static bool IsInSkippableState(PlayMakerFSM fsm) =>
+        fsm.isActiveAndEnabled
+        && skippableStates.Any(s => fsm.FsmName == s.fsmName
+                                    && fsm.gameObject.name.StartsWith(s.objectPrefix)
+                                    && s.states.Contains(fsm.ActiveStateName));
 
     private static bool IsSkippableThroughout(PlayMakerFSM fsm) =>
         skippableFsms.Any(s => fsm.FsmName == s.fsmName && fsm.gameObject.name.StartsWith(s.objectPrefix))
@@ -40,6 +54,7 @@ internal static class SkipRules {
     /// skipped only as long as what made it skippable lasts, e.g. a boss intro's roar but not the fight that follows
     internal static Func<bool>? SkipUntil(PlayMakerFSM fsm) {
         if (IsSkippableThroughout(fsm)) return null;
+        if (IsInSkippableState(fsm)) return () => !IsInSkippableState(fsm);
         if (IsConversation(fsm) || IsHeldPrompt(fsm)) return () => HeroController.instance.acceptingInput;
         return () => !IsStunningRoar(fsm);
     }

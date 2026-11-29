@@ -67,6 +67,7 @@ internal static class ActionCatalog {
         Tk2dPlayAnimationWithEvents a => AnimationWait(fsm, a.gameObject, a.animationTriggerEvent, a.animationCompleteEvent != null),
         Tk2dPlayAnimationWithEventsV3 a => AnimationWait(fsm, a.gameObject, a.animationTriggerEvent, a.animationCompleteEvent != null),
         Tk2dPlayAnimationWait a => AnimationWait(fsm, a.Target, null, true),
+        AnimatePositionBy a => AnimatePositionByWait(a),
         EaseFsmAction e => EaseWait(e),
         iTweenMoveTo m => TweenMoveWait(fsm, m),
         FadeAudio f => FadeAudioWait(f),
@@ -81,6 +82,7 @@ internal static class ActionCatalog {
     /// effects that keep running over the state's time without ever ending it
     internal static Action<float>? SideEffect(FsmStateAction action) => action switch {
         DecelerateXY d => dt => Decelerate(d, dt),
+        AccelerateToY a => dt => Accelerate(a, dt),
         // reapplied by the regular update, nothing builds up over time
         SetScale { everyFrame: true } or SetRotation { everyFrame: true } or AudioPlayInState or ObjectJitter => _ => { },
         // per-frame computation (camera following a position), re-run by the regular update
@@ -270,6 +272,14 @@ internal static class ActionCatalog {
         });
     }
 
+    private static TimedWait AnimatePositionByWait(AnimatePositionBy move) {
+        TimedWait ease = EaseWait(move);
+        return new TimedWait(ease.Name, ease.Remaining, dt => {
+            ease.Advance(dt);
+            move.OnUpdate();
+        });
+    }
+
     /// the volume moves linearly from start to end over time
     private static TimedWait FadeAudioWait(FadeAudio fade) {
         if (!fade.audio) return new TimedWait("FadeAudio without audio", float.PositiveInfinity, _ => { });
@@ -332,6 +342,14 @@ internal static class ActionCatalog {
         if (!decelerate.decelerationX.IsNone) velocity.x *= Mathf.Pow(decelerate.decelerationX.Value, steps);
         if (!decelerate.decelerationY.IsNone) velocity.y *= Mathf.Pow(decelerate.decelerationY.Value, steps);
         decelerate.rb2d.linearVelocity = velocity;
+    }
+
+    private static void Accelerate(AccelerateToY accelerate, float dt) {
+        if (!accelerate.rb2d) return;
+        float steps = dt / Time.fixedDeltaTime;
+        Vector2 velocity = accelerate.rb2d.linearVelocity;
+        velocity.y = Mathf.MoveTowards(velocity.y, accelerate.targetSpeed.Value, accelerate.accelerationFactor.Value * steps);
+        accelerate.rb2d.linearVelocity = velocity;
     }
 
     /// the fade started on state enter and eases linearly, so its colour after dt can be interpolated from now
