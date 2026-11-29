@@ -109,6 +109,7 @@ internal sealed class SkipRequest {
 
         SkipPromptMode mode = gm.inputHandler.SkipMode;
         if (mode is not (SkipPromptMode.SKIP_INSTANT or SkipPromptMode.SKIP_PROMPT)) {
+            if (SkipCredits()) return true;
             Log.Line($"Cutscene is not skippable right now ({mode})");
             return false;
         }
@@ -117,6 +118,20 @@ internal sealed class SkipRequest {
         Log.Line("Skipping cutscene");
         gm.inputHandler.skippingCutscene = true;
         gm.SkipCutscene();
+        return true;
+    }
+
+    private bool SkipCredits() {
+        CreditsHelper? credits = GameManager.instance.skippables?
+            .OfType<CutsceneHelper>()
+            .Select(helper => helper.GetComponent<CreditsHelper>())
+            .FirstOrDefault(c => c);
+        if (credits == null || credits.cutSceneHelper.skipped) return false;
+
+        Log.Line("Skipping credits");
+        credits.StopAllCoroutines();
+        GameCameras.instance.cameraController.IsBloomForced = false;
+        credits.StartCoroutine(credits.cutSceneHelper.Skip());
         return true;
     }
 
