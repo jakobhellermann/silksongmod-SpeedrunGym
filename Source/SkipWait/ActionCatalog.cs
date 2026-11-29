@@ -119,11 +119,27 @@ internal static class ActionCatalog {
     }
 
     internal static bool IsButtonPrompt(FsmState? state) => state != null && state.Actions
-        .Where(a => a.Enabled && a.GetType().Name.StartsWith("ListenFor"))
+        .Where(a => a.Enabled && a.GetType().Name.StartsWith("ListenFor") && IsListening(a))
         .SelectMany(a => FieldsOfType(a.GetType(), typeof(FsmEvent)).Select(f => (FsmEvent?)f.GetValue(a)))
         .Where(e => !string.IsNullOrEmpty(e?.Name))
         .Distinct()
         .Count() == 1;
+
+    private static bool IsListening(FsmStateAction listener) => listener switch {
+        ListenForCast l => l.activeBool,
+        ListenForDreamNail l => l.activeBool,
+        ListenForJump l => l.activeBool,
+        ListenForJumpV2 l => l.activeBool,
+        ListenForDown l => l.activeBool,
+        ListenForUp l => l.activeBool,
+        ListenForLeft l => l.activeBool,
+        ListenForRight l => l.activeBool,
+        ListenForRsDown l => l.activeBool,
+        ListenForRsUp l => l.activeBool,
+        ListenForSilkSpecial l => l.activeBool,
+        ListenForSilkSpecialV2 l => l.activeBool,
+        _ => null,
+    } is not { IsNone: false, Value: false };
 
     /// an action whose pending work is a delayed event of its fsm, which is advanced as its own wait
     private static TimedWait? DelayedEventWait(FsmStateAction action) {

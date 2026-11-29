@@ -24,6 +24,7 @@ internal static class SkipRules {
         ("Lace NPC Citadel Meet", "Control"),
         ("Boss Scene", "Sequence"),
         ("Intro Sequence", "First Challenge"), // Grand Mother Silk intro
+        ("Death Sequence", "Control"), // Grand Mother Silk's death normal ending
         ("Mapper NPC", "Ring Shout"), // Shakra's entrance before her first meeting
     ];
 
