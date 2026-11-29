@@ -166,8 +166,9 @@ internal sealed class SkipRequest {
 
     private void RefreshSnapshots() {
         Fsms.Clear();
-        Fsms.AddRange(Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None));
+        Fsms.AddRange(PlayMakerFSM.FsmList);
+
         Jitters.Clear();
-        Jitters.AddRange(Object.FindObjectsByType<JitterSelf>(FindObjectsSortMode.None));
+        Jitters.AddRange(GameManager.instance.GetComponent<UpdateBatcher>().updates.List.OfType<JitterSelf>());
     }
 }
