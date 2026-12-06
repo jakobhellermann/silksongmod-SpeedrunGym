@@ -27,6 +27,7 @@ internal static class SkipRules {
         ("Intro Sequence", "First Challenge"), // Grand Mother Silk intro
         ("Death Sequence", "Control"), // Grand Mother Silk's death normal ending
         ("Mapper NPC", "Ring Shout"), // Shakra's entrance before her first meeting
+        ("Heart Container UI", "Heart Container UI"), // the mask shard animation
     ];
 
     /// scene events that skip only while in one of the listed states
@@ -35,6 +36,8 @@ internal static class SkipRules {
         ("Silk Boss", "Phase Control", ["Stagger Hit", "Stagger Fall", "Stagger Pause", "BG Break Sequence", "Rubble M", "Rubble Sides"]),
         // her rerise up to the roar, whose ATTACK CLEAR ends the rubble
         ("Silk Boss", "Control", ["Move Stop", "Move Stopped", "Rerise Pos", "Rerise Up", "Rerise Roar Antic", "Bound 2", "Unbound 2"]),
+        // the mask shard pickup before it spawns its Heart Container UI
+        ("Heart Piece", "Heart Container Control", ["Get", "Get And Shift Up"]),
     ];
 
     private const string RoarExit = "ROAR EXIT";

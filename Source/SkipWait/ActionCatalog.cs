@@ -69,7 +69,8 @@ internal static class ActionCatalog {
         Tk2dPlayAnimationWait a => AnimationWait(fsm, a.Target, null, true),
         AnimatePositionBy a => AnimatePositionByWait(a),
         EaseFsmAction e => EaseWait(e),
-        iTweenMoveTo m => TweenMoveWait(fsm, m),
+        iTweenMoveTo m => TweenWait(fsm, m.gameObject, "move"),
+        iTweenScaleTo s => TweenWait(fsm, s.gameObject, "scale"),
         FadeAudio f => FadeAudioWait(f),
         DoCameraShakeV4 c => new TimedWait("camera shake", c.delayLeft, dt => {
             if (c.delayLeft > 0f && (c.delayLeft -= dt) <= 0f) c.DoShake();
@@ -84,7 +85,8 @@ internal static class ActionCatalog {
         DecelerateXY d => dt => Decelerate(d, dt),
         AccelerateToY a => dt => Accelerate(a, dt),
         // reapplied by the regular update, nothing builds up over time
-        SetScale { everyFrame: true } or SetRotation { everyFrame: true } or AudioPlayInState or ObjectJitter => _ => { },
+        SetScale { everyFrame: true } or SetRotation { everyFrame: true } or SetVelocity2d { everyFrame: true }
+            or Tk2dSpriteSetColor { everyframe: true } or AudioPlayInState or ObjectJitter => _ => { },
         // per-frame computation (camera following a position), re-run by the regular update
         GetPosition2D or Vector2Add or Vector2Subtract or SetVector2Value or FollowTargetPositionV2 => _ => { },
         // conditions on the current world, re-checked by the regular update
@@ -199,27 +201,24 @@ internal static class ActionCatalog {
             ? new TimedWait($"{wait.animator.name} state", (float)(resume - Time.timeAsDouble), dt => wait.resumeTime -= dt)
             : new TimedWait("AnimatorPlayStateWait starting", 0f, _ => { });
 
-    private static StateWait? TweenMoveWait(Fsm fsm, iTweenMoveTo move) {
-        GameObject? target = fsm.GetOwnerDefaultTarget(move.gameObject);
+    private static StateWait? TweenWait(Fsm fsm, FsmOwnerDefault gameObject, string type) {
+        GameObject? target = fsm.GetOwnerDefaultTarget(gameObject);
         if (!target) return null;
 
         iTween? tween = null;
         foreach (iTween t in target.GetComponents<iTween>()) {
-            if (t.isRunning && t.type == "move") tween = t;
+            if (t.isRunning && t.type == type) tween = t;
         }
         if (tween == null) {
-            // a tween started this frame hasn't run its start setup yet, so do what its start coroutine would
+            // a tween added this frame has only run its Awake, its Start would start it on the next frame
             foreach (iTween t in target.GetComponents<iTween>()) {
-                if (t.isRunning || !iTween.tweens.Any(a => (string)a["id"] == t.id && (string)a["type"] == "move")) continue;
-                Tween.ThisTransform.SetValue(t, t.transform);
-                Tween.RetrieveArgs.Invoke(t, null);
-                Tween.IsValid.SetValue(t, true, null);
+                if (t.isRunning || !iTween.tweens.Any(a => (string)a["id"] == t.id && (string)a["type"] == type)) continue;
                 Tween.TweenStart.Invoke(t, null);
                 tween = t;
                 break;
             }
         }
-        if (tween == null || tween.type != "move" || (bool)Tween.Physics.GetValue(tween)
+        if (tween == null || (bool)Tween.Physics.GetValue(tween)
             || tween.loopType != iTween.LoopType.none || (bool)Tween.Reverse.GetValue(tween)) return null;
 
         return new TimedWait($"iTween {target.name}", Mathf.Max(0f, tween.time - (float)Tween.RunningTime.GetValue(tween)), dt => {
@@ -241,19 +240,14 @@ internal static class ActionCatalog {
         internal static readonly FieldInfo Percentage = Field("percentage");
         internal static readonly FieldInfo Reverse = Field("reverse");
         internal static readonly FieldInfo Physics = Field("physics");
-        internal static readonly FieldInfo ThisTransform = Field("thisTransform");
         internal static readonly FieldInfo Apply = Field("apply");
-        internal static readonly MethodInfo RetrieveArgs = Method("RetrieveArgs");
         internal static readonly MethodInfo TweenStart = Method("TweenStart");
         internal static readonly MethodInfo TweenComplete = Method("TweenComplete");
-        internal static readonly PropertyInfo IsValid = Property("IsValid");
 
         private static FieldInfo Field(string name)
             => typeof(iTween).GetField(name, Flags) ?? throw new MissingFieldException(nameof(iTween), name);
         private static MethodInfo Method(string name)
             => typeof(iTween).GetMethod(name, Flags) ?? throw new MissingMethodException(nameof(iTween), name);
-        private static PropertyInfo Property(string name)
-            => typeof(iTween).GetProperty(name, Flags) ?? throw new MissingFieldException(nameof(iTween), name);
     }
 
     internal static string DescribeTarget(DelayedEvent delayed) => delayed.eventTarget is not { } target
