@@ -22,7 +22,8 @@ internal static class SkipWaitFeature {
 
     private enum LoadContinuation {
         None,
-        // the credits load the completion screen only after the fade of their skip
+        // the credits load the completion screen only after the fade of their skip, Cinematic_Stag_travel loads the
+        // destination only once it has loaded itself
         NextLoad,
         Registration,
         // EndingSequence.Start begins its cards only after registering
@@ -108,6 +109,19 @@ internal static class SkipWaitFeature {
     }
 
     internal static void ContinueWithNextLoad() => loadContinuation = LoadContinuation.NextLoad;
+
+    internal static void SceneTransitionBegun(SceneLoad load) {
+        if (loadContinuation != LoadContinuation.NextLoad) return;
+        loadContinuation = LoadContinuation.None;
+        ContinueAfterSceneLoad(load);
+    }
+
+    internal static void LoadingFastTravelCutscene(string scene) {
+        if (Current == null || !SkipRules.IsFastTravelCutscene(scene)) return;
+        Log($"{scene} skips its video");
+        StaticVariableList.SetValue("SkipCutscene", true);
+        ContinueWithNextLoad();
+    }
 
     internal static void LoadedWithoutEntry(SceneLoad load) {
         if (Current == null && loadContinuation != LoadContinuation.NextLoad) return;

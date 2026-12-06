@@ -64,6 +64,11 @@ internal static class SkipRules {
         return () => !IsStunningRoar(fsm);
     }
 
+    /// scenes of a FastTravelCutscene, which skips its video when the static variable SkipCutscene is set
+    private static readonly string[] fastTravelCutscenes = ["Cinematic_Stag_travel"];
+
+    internal static bool IsFastTravelCutscene(string scene) => fastTravelCutscenes.Contains(scene);
+
     /// a video the game never lets you skip, e.g. Cinematic_Ending_A
     internal static bool IsUnskippableVideo(GameManager gm) =>
         gm.skippables?.FirstOrDefault() is CinematicPlayer { skipMode: SkipPromptMode.NOT_SKIPPABLE, videoIsPlaying: true };

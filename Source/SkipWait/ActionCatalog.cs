@@ -28,6 +28,7 @@ internal static class ActionCatalog {
         }),
         SendEventToRegisterDelay s => new TimedWait($"send {s.EventName.Value}", s.timer, dt => s.timer -= dt),
         ActivateGameObjectDelay a => new TimedWait("ActivateGameObjectDelay", a.timer, dt => a.timer -= dt),
+        TimeLimitCheckV2 t => new TimedWait("time limit", t.StoredValue.Value - Time.time, dt => t.StoredValue.Value -= dt),
         AudioPlayerOneShotSingle a => new TimedWait("audio", a.delay.Value - a.timer, dt => a.timer += dt),
         AudioPlayerOneShot a => new TimedWait("audio", a.delay.Value - a.timer, dt => a.timer += dt),
         StartRoarEmitter r => new TimedWait("roar", r.delay.Value - r.timer, dt => r.timer += dt),

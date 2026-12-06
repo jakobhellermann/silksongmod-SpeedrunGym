@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Reflection;
 using HarmonyLib;
+using HutongGames.PlayMaker.Actions;
 using TeamCherry.Cinematics;
 using UnityEngine;
 
@@ -60,6 +61,10 @@ internal static class RequestPatches {
             prefix: new(typeof(RequestPatches), nameof(SkipRunningTweenStart)));
         harmony.Patch(Method(typeof(GameManager), nameof(GameManager.LoadScene)),
             postfix: new(typeof(RequestPatches), nameof(LoadedWithoutEntry)));
+        harmony.Patch(Method(typeof(GameManager), nameof(GameManager.BeginSceneTransition)),
+            postfix: new(typeof(RequestPatches), nameof(SceneTransitionBegun)));
+        harmony.Patch(Method(typeof(LoadSceneSingleCustom), nameof(LoadSceneSingleCustom.OnEnter)),
+            postfix: new(typeof(RequestPatches), nameof(LoadingFastTravelCutscene)));
         harmony.Patch(Method(typeof(GameManager), nameof(GameManager.RegisterSkippable)),
             postfix: new(typeof(RequestPatches), nameof(SkippableRegistered)));
     }
@@ -89,4 +94,8 @@ internal static class RequestPatches {
     private static void LoadedWithoutEntry(GameManager __instance) => SkipWaitFeature.LoadedWithoutEntry(__instance.LastSceneLoad);
 
     private static void SkippableRegistered() => SkipWaitFeature.SkippableRegistered();
+
+    private static void SceneTransitionBegun(GameManager __instance) => SkipWaitFeature.SceneTransitionBegun(__instance.LastSceneLoad);
+
+    private static void LoadingFastTravelCutscene(LoadSceneSingleCustom __instance) => SkipWaitFeature.LoadingFastTravelCutscene(__instance.LevelName.Value);
 }
