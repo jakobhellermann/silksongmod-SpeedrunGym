@@ -44,11 +44,20 @@ internal static class SkipRules {
         ("Bone Beast NPC", "Interaction"), // first encounter, departure and arrival of the Bell Beast
     ];
 
+    /// fsm templates that skip while a state runs them
+    private static readonly string[] skippableTemplates = [
+        "heart_death_outro", // a memory boss's heart animation and dialogue, then the return out of the memory
+    ];
+
     private const string RoarExit = "ROAR EXIT";
 
     internal static IEnumerable<PlayMakerFSM> Skippable(IEnumerable<PlayMakerFSM> fsms) =>
-        fsms.Where(fsm => IsSkippableThroughout(fsm) || IsInSkippableState(fsm) || IsHoldingHero(fsm) || IsConversation(fsm) || IsHeldPrompt(fsm)
-                          || IsStunningRoar(fsm));
+        fsms.Where(fsm => IsSkippableThroughout(fsm) || IsInSkippableState(fsm) || IsRunningSkippableTemplate(fsm) || IsHoldingHero(fsm)
+                          || IsConversation(fsm) || IsHeldPrompt(fsm) || IsStunningRoar(fsm));
+
+    private static bool IsRunningSkippableTemplate(PlayMakerFSM fsm) =>
+        fsm.Fsm.ActiveState is { } state
+        && state.Actions.OfType<RunFSM>().Any(r => r.fsmTemplateControl.fsmTemplate is { } template && skippableTemplates.Contains(template.name));
 
     private static bool IsHoldingHero(PlayMakerFSM fsm) =>
         IsHeroHeld()
@@ -71,6 +80,7 @@ internal static class SkipRules {
     internal static Func<bool>? SkipUntil(PlayMakerFSM fsm) {
         if (IsSkippableThroughout(fsm)) return null;
         if (IsInSkippableState(fsm)) return () => !IsInSkippableState(fsm);
+        if (IsRunningSkippableTemplate(fsm)) return () => !IsRunningSkippableTemplate(fsm);
         if (IsHoldingHero(fsm)) return () => !IsHeroHeld();
         if (IsConversation(fsm) || IsHeldPrompt(fsm)) return () => HeroController.instance.acceptingInput;
         return () => !IsStunningRoar(fsm);
