@@ -1,3 +1,6 @@
+using System;
+using System.Linq;
+using BepInEx;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -43,7 +46,7 @@ internal static class SkipWaitFeature {
     }
 
     internal static void Update() {
-        if (shortcut.Value.IsDown()) RequestSkip();
+        if (IsShortcut(UnityInput.Current.GetKeyDown)) RequestSkip();
         UpdateHold();
         ContinueAfterSkippableRegistered();
     }
@@ -62,7 +65,7 @@ internal static class SkipWaitFeature {
     private static void UpdateHold() {
         if (holdSince < 0f) return;
 
-        if (!shortcut.Value.IsPressed()) {
+        if (!IsShortcut(UnityInput.Current.GetKey)) {
             holdSince = -1f;
             holdStoppedAtRoar = false;
             // a fresh press always reports its outcome
@@ -71,6 +74,12 @@ internal static class SkipWaitFeature {
         }
         if (!holdStoppedAtRoar && Time.time - holdSince >= HoldRepeatAfter) Report(RunSkip());
     }
+
+    /// unlike KeyboardShortcut.IsDown/IsPressed, other held keys don't block it, e.g. moving while skipping
+    private static bool IsShortcut(Func<KeyCode, bool> mainKey) =>
+        shortcut.Value.MainKey != KeyCode.None
+        && mainKey(shortcut.Value.MainKey)
+        && shortcut.Value.Modifiers.All(UnityInput.Current.GetKey);
 
     private static void Report(string outcome) {
         if (outcome == lastOutcome) return;
