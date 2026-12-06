@@ -29,6 +29,10 @@ internal static class ActionCatalog {
         SendEventToRegisterDelay s => new TimedWait($"send {s.EventName.Value}", s.timer, dt => s.timer -= dt),
         ActivateGameObjectDelay a => new TimedWait("ActivateGameObjectDelay", a.timer, dt => a.timer -= dt),
         TimeLimitCheckV2 t => new TimedWait("time limit", t.StoredValue.Value - Time.time, dt => t.StoredValue.Value -= dt),
+        // the counter's activeBool is only recomputed by earlier actions of an update, so the wait counts on its own;
+        // the thread memory's fsm resets the counter itself when the hero stops playing
+        FloatTestToBool { everyFrame: true } t when Counter(t) is { } counter => new TimedWait($"{t.float1.Name} up to {t.float2.Value}",
+            (t.float2.Value - t.float1.Value) / counter.add.Value, dt => t.float1.Value += counter.add.Value * dt),
         AudioPlayerOneShotSingle a => new TimedWait("audio", a.delay.Value - a.timer, dt => a.timer += dt),
         AudioPlayerOneShot a => new TimedWait("audio", a.delay.Value - a.timer, dt => a.timer += dt),
         StartRoarEmitter r => new TimedWait("roar", r.delay.Value - r.timer, dt => r.timer += dt),
@@ -87,15 +91,25 @@ internal static class ActionCatalog {
         AccelerateToY a => dt => Accelerate(a, dt),
         // reapplied by the regular update, nothing builds up over time
         SetScale { everyFrame: true } or SetRotation { everyFrame: true } or SetVelocity2d { everyFrame: true }
-            or Tk2dSpriteSetColor { everyframe: true } or AudioPlayInState or ObjectJitter => _ => { },
+            or Tk2dSpriteSetColor { everyframe: true } or SetFloatValueV2 { everyFrame: true } or BlockNeedolinTextInState
+            or ShowCustomNeedolinMsgFromTemplate or AudioPlayInState or ObjectJitter => _ => { },
+        SetStaticVariableV2 s when s.everyFrame.Value => _ => { },
         // per-frame computation (camera following a position), re-run by the regular update
-        GetPosition2D or Vector2Add or Vector2Subtract or SetVector2Value or FollowTargetPositionV2 => _ => { },
+        GetPosition2D or Vector2Add or Vector2Subtract or SetVector2Value or FollowTargetPositionV2 or BoolFlipEveryFrame { everyFrame: true }
+            => _ => { },
         // conditions on the current world, re-checked by the regular update
-        CheckHeroPerformanceRegionBase or CheckAlertRangeByName => _ => { },
+        CheckHeroPerformanceRegionBase or CheckAlertRangeByName or CheckTrackTriggerCount { everyFrame: true } or GetHeroCState { EveryFrame: true }
+            or BoolAllTrue { everyFrame: true } => _ => { },
+        // counted by the wait of the FloatTestToBool that tests it
+        FloatAddV2 { everyFrame: true, perSecond: true } => _ => { },
         ScreenFader f => dt => AdvanceScreenFade(f.State.StateTime, dt, f.duration.Value, f.endColour.Value),
         ScreenFaderAlpha f => dt => AdvanceScreenFade(f.State.StateTime, dt, f.Duration.Value, ScreenFaderUtils.GetColour() with { a = f.EndAlpha.Value }),
         _ => null,
     };
+
+    /// a FloatAddV2 of the same state that counts the tested float up per second
+    private static FloatAddV2? Counter(FloatTestToBool test) => test.State.Actions.OfType<FloatAddV2>()
+        .FirstOrDefault(a => a is { everyFrame: true, perSecond: true } && a.floatVariable.Name == test.float1.Name);
 
     private static StateWait SubFsmWait(SkipRequest req, Fsm fsm, Fsm sub, string stateName) => new EventWait($"sub fsm {sub.Name}", () => {
         // RunFSM leaves the state once its sub fsm stops, which it notices on the next update
