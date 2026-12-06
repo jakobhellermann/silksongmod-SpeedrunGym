@@ -111,6 +111,7 @@ public partial class SpeedrunGymPlugin : BaseUnityPlugin {
             WallJumpDetector.LateUpdate(); // before JumpTimingDetector, which skips presses it claims
             JumpTimingDetector.LateUpdate();
             VaultDetector.LateUpdate();
+            trainingDummy.LateUpdate();
             UnhittableTint.LateUpdate();
             worldToasts.Update();
         } catch (Exception e) {

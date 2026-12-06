@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add "Skip Wait" keybind for skipping cutscenes, dialogue and any wait time (best effort), bindable in DebugMod
+- Reintroduce spawn/despawn training dummy keybinds in config
 
 # 0.6.1
 

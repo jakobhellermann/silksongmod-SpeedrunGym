@@ -69,5 +69,6 @@ Possible popup messages:
 
 Spawns a neutralized grand reed next to Hornet as a training dummy.
 
+- `Spawn training dummy` / `Despawn training dummies` - keybinds, also found in the DebugMod command palette.
 - `Contact damage` - `Off`, `EffectOnly` (regular hit, but no HP lost) or `Damage`.
 - `Take knockback` - whether attacks knock the dummy back.
