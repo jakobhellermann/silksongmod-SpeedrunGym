@@ -20,7 +20,6 @@ internal static class SkipRules {
         ("memory_orb", "Control"),
         ("Memory Control", "Memory Control"),
         ("Silk Heart Memory Return", "Silk Heart Memory Return"),
-        ("Bone Beast NPC", "Interaction"),
         ("Bone Beast Corpse", "Death"),
         ("Lace NPC Citadel Meet", "Control"),
         ("Boss Scene", "Sequence"),
@@ -40,10 +39,22 @@ internal static class SkipRules {
         ("Heart Piece", "Heart Container Control", ["Get", "Get And Shift Up"]),
     ];
 
+    /// scene events that skip only while the hero is held, not in their idle loop
+    private static readonly (string objectPrefix, string fsmName)[] skippableWhileHeroHeld = [
+        ("Bone Beast NPC", "Interaction"), // first encounter, departure and arrival of the Bell Beast
+    ];
+
     private const string RoarExit = "ROAR EXIT";
 
     internal static IEnumerable<PlayMakerFSM> Skippable(IEnumerable<PlayMakerFSM> fsms) =>
-        fsms.Where(fsm => IsSkippableThroughout(fsm) || IsInSkippableState(fsm) || IsConversation(fsm) || IsHeldPrompt(fsm) || IsStunningRoar(fsm));
+        fsms.Where(fsm => IsSkippableThroughout(fsm) || IsInSkippableState(fsm) || IsHoldingHero(fsm) || IsConversation(fsm) || IsHeldPrompt(fsm)
+                          || IsStunningRoar(fsm));
+
+    private static bool IsHoldingHero(PlayMakerFSM fsm) =>
+        IsHeroHeld()
+        && skippableWhileHeroHeld.Any(s => fsm.FsmName == s.fsmName && fsm.gameObject.name.StartsWith(s.objectPrefix));
+
+    private static bool IsHeroHeld() => !HeroController.instance.acceptingInput || HeroController.instance.IsInputBlocked();
 
     private static bool IsInSkippableState(PlayMakerFSM fsm) =>
         fsm.isActiveAndEnabled
@@ -60,6 +71,7 @@ internal static class SkipRules {
     internal static Func<bool>? SkipUntil(PlayMakerFSM fsm) {
         if (IsSkippableThroughout(fsm)) return null;
         if (IsInSkippableState(fsm)) return () => !IsInSkippableState(fsm);
+        if (IsHoldingHero(fsm)) return () => !IsHeroHeld();
         if (IsConversation(fsm) || IsHeldPrompt(fsm)) return () => HeroController.instance.acceptingInput;
         return () => !IsStunningRoar(fsm);
     }
