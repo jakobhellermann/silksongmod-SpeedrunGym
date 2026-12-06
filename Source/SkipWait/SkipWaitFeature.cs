@@ -14,6 +14,18 @@ internal static class SkipWaitFeature {
     // a scene load can't be skipped, but the request goes on once the hero has entered the scene it loaded
     private static SceneLoad? pendingContinuation;
 
+    // a scene from GameManager.LoadScene has no hero entering it; the request goes on once it registers its skippable
+    private static LoadContinuation loadContinuation;
+
+    private enum LoadContinuation {
+        None,
+        // the credits load the completion screen only after the fade of their skip
+        NextLoad,
+        Registration,
+        // EndingSequence.Start begins its cards only after registering
+        Update,
+    }
+
     // Time.time of the press; -1 while no hold is tracked
     private static float holdSince = -1f;
 
@@ -33,6 +45,7 @@ internal static class SkipWaitFeature {
     internal static void Update() {
         if (shortcut.Value.IsDown()) RequestSkip();
         UpdateHold();
+        ContinueAfterSkippableRegistered();
     }
 
     internal static void RequestSkip() {
@@ -83,6 +96,25 @@ internal static class SkipWaitFeature {
     internal static void ContinueAfterSceneLoad(SceneLoad load) {
         Log($"waiting for the load of {load.TargetSceneName} to continue");
         pendingContinuation = load;
+    }
+
+    internal static void ContinueWithNextLoad() => loadContinuation = LoadContinuation.NextLoad;
+
+    internal static void LoadedWithoutEntry(SceneLoad load) {
+        if (Current == null && loadContinuation != LoadContinuation.NextLoad) return;
+        Log($"waiting for {load.TargetSceneName} to register its skippable to continue");
+        loadContinuation = LoadContinuation.Registration;
+    }
+
+    internal static void SkippableRegistered() {
+        if (loadContinuation == LoadContinuation.Registration) loadContinuation = LoadContinuation.Update;
+    }
+
+    private static void ContinueAfterSkippableRegistered() {
+        if (loadContinuation != LoadContinuation.Update) return;
+        loadContinuation = LoadContinuation.None;
+        Log("continuing after the scene registered its skippable");
+        Report(RunSkip());
     }
 
     /// after the entry gate's AfterEntry, which sends FINISH ENTRY to custom entry fsms like waking up on the ground

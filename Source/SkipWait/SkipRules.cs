@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using UnityEngine;
@@ -59,6 +60,10 @@ internal static class SkipRules {
         if (IsConversation(fsm) || IsHeldPrompt(fsm)) return () => HeroController.instance.acceptingInput;
         return () => !IsStunningRoar(fsm);
     }
+
+    /// a video the game never lets you skip, e.g. Cinematic_Ending_A
+    internal static bool IsUnskippableVideo(GameManager gm) =>
+        gm.skippables?.FirstOrDefault() is CinematicPlayer { skipMode: SkipPromptMode.NOT_SKIPPABLE, videoIsPlaying: true };
 
     /// an npc conversation holding the hero, e.g. waiting for its shop to close between lines
     private static bool IsConversation(PlayMakerFSM fsm) =>

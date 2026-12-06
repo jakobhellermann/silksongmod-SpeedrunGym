@@ -55,6 +55,10 @@ internal static class RequestPatches {
             prefix: new(typeof(RequestPatches), nameof(AssumeStartedVideo)));
         harmony.Patch(Method(typeof(HeroController), nameof(HeroController.FinishedEnteringScene)),
             postfix: new(typeof(RequestPatches), nameof(ContinueOnceEntered)));
+        harmony.Patch(Method(typeof(GameManager), nameof(GameManager.LoadScene)),
+            postfix: new(typeof(RequestPatches), nameof(LoadedWithoutEntry)));
+        harmony.Patch(Method(typeof(GameManager), nameof(GameManager.RegisterSkippable)),
+            postfix: new(typeof(RequestPatches), nameof(SkippableRegistered)));
     }
 
     // the game's runtime assemblies are not publicized, so private members need the NonPublic flag
@@ -76,4 +80,8 @@ internal static class RequestPatches {
     }
 
     private static void ContinueOnceEntered() => SkipWaitFeature.ContinueOnceEntered();
+
+    private static void LoadedWithoutEntry(GameManager __instance) => SkipWaitFeature.LoadedWithoutEntry(__instance.LastSceneLoad);
+
+    private static void SkippableRegistered() => SkipWaitFeature.SkippableRegistered();
 }
