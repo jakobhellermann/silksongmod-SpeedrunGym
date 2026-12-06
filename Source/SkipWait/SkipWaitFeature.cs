@@ -1,4 +1,4 @@
-using System;
+using BepInEx.Configuration;
 using UnityEngine;
 
 namespace SpeedrunGym.Source.SkipWait;
@@ -6,6 +6,8 @@ namespace SpeedrunGym.Source.SkipWait;
 /// Entry point of the skip feature, plus the session state that outlives a single request.
 internal static class SkipWaitFeature {
     private const float HoldRepeatAfter = 0.1f;
+
+    private static ConfigEntry<KeyboardShortcut> shortcut = null!;
 
     internal static SkipRequest? Current { get; private set; }
 
@@ -21,6 +23,18 @@ internal static class SkipWaitFeature {
     // the last request's outcome, so a held key only reports to the console when it changes
     private static string? lastOutcome;
 
+    internal static void BindConfig(ConfigFile config) {
+        shortcut = config.Bind("Skip Wait",
+            "Skip wait",
+            KeyboardShortcut.Empty,
+            "Skip cutscenes, dialogue and any wait time.");
+    }
+
+    internal static void Update() {
+        if (shortcut.Value.IsDown()) RequestSkip();
+        UpdateHold();
+    }
+
     internal static void RequestSkip() {
         SkipLog log = new();
         log.Line($"Skip requested (frame {Time.frameCount})");
@@ -32,10 +46,10 @@ internal static class SkipWaitFeature {
         Report(RunSkip(log));
     }
 
-    internal static void UpdateHold() {
+    private static void UpdateHold() {
         if (holdSince < 0f) return;
 
-        if (!DebugModInterop.IsKeybindHeld(SkipWaitKeybinds.KeybindName)) {
+        if (!shortcut.Value.IsPressed()) {
             holdSince = -1f;
             holdStoppedAtRoar = false;
             // a fresh press always reports its outcome

@@ -36,6 +36,7 @@ public partial class SpeedrunGymPlugin : BaseUnityPlugin {
         SilkWasteDetector.BindConfig(Config);
         UnhittableTint.BindConfig(Config);
         trainingDummy.BindConfig(Config);
+        SkipWait.SkipWaitFeature.BindConfig(Config);
 
         WorldToastManager.MaxAge = Config.Bind("Toasts",
             "Lifetime seconds",
@@ -68,9 +69,6 @@ public partial class SpeedrunGymPlugin : BaseUnityPlugin {
     private void RegisterInDebugMod() {
         if (!DebugModInterop.Installed) return;
 
-        DebugModInterop.AddTranslationSheet("Mods.io.github.jakobhellermann.speedrungym");
-        DebugModInterop.AddKeybinds(typeof(SkipWait.SkipWaitKeybinds));
-
         DebugModInterop.RegisterSubmenu(() => "Speedrun Gym", GetGymMenu);
     }
 
@@ -99,7 +97,7 @@ public partial class SpeedrunGymPlugin : BaseUnityPlugin {
 
     private void Update() {
         try {
-            SkipWait.SkipWaitFeature.UpdateHold();
+            SkipWait.SkipWaitFeature.Update();
         } catch (Exception e) {
             Log.Error("Error during Update", e);
         }
